@@ -40,6 +40,20 @@ class ClienteFeatureTest extends TestCase
     }
 
     #[Test]
+    public function el_listado_tiene_buscador_sin_tildes(): void
+    {
+        Cliente::factory()->create(['nombre' => 'María Gómez', 'local' => 'Tienda La Esquina', 'ciudad' => 'Bogotá', 'telefono' => '3001234567']);
+
+        $this->actingAs($this->user)
+            ->get('/clientes?q=gomez')
+            ->assertOk()
+            ->assertSee('id="buscador"', false)
+            ->assertSee('value="gomez"', false)
+            ->assertSee('data-buscar="maria gomez tienda la esquina bogota 3001234567"', false)
+            ->assertSee('Ningún cliente coincide con la búsqueda.');
+    }
+
+    #[Test]
     public function crea_un_cliente(): void
     {
         $this->actingAs($this->user)

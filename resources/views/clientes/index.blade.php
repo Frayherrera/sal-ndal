@@ -15,6 +15,10 @@
         </a>
     </div>
 
+    @if ($clientes->isNotEmpty())
+        @include('inventario._buscador', ['total' => $clientes->count(), 'nombre' => 'clientes', 'placeholder' => 'Buscar por nombre, local, ciudad o teléfono…'])
+    @endif
+
     <div class="glass-card rounded-2xl p-2 animate-delay-100 overflow-x-auto">
         @if ($clientes->isEmpty())
             <div class="text-center py-16">
@@ -36,8 +40,14 @@
                 </thead>
                 <tbody>
                     @foreach ($clientes as $cliente)
-                        <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
-                            <td class="p-4 text-white font-medium">{{ $cliente->nombre }}</td>
+                        <tr class="fila-buscable border-b border-white/5 hover:bg-white/5 transition-colors"
+                            data-buscar="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(collect([$cliente->nombre, $cliente->local, $cliente->ciudad, $cliente->telefono])->filter()->implode(' '))) }}">
+                            <td class="p-4 text-white font-medium">
+                                {{ $cliente->nombre }}
+                                @if ($cliente->local || $cliente->ciudad)
+                                    <span class="block sm:hidden text-xs text-white/50 font-normal mt-0.5">{{ collect([$cliente->local, $cliente->ciudad])->filter()->implode(' · ') }}</span>
+                                @endif
+                            </td>
                             <td class="p-4 text-white/60 hidden sm:table-cell">{{ $cliente->local ?? '—' }}</td>
                             <td class="p-4 text-white/60 hidden md:table-cell">{{ $cliente->ciudad ?? '—' }}</td>
                             <td class="p-4 hidden sm:table-cell">
@@ -72,6 +82,10 @@
                     @endforeach
                 </tbody>
             </table>
+            <div id="sinResultados" class="hidden text-center py-12">
+                <i class="fas fa-search text-3xl text-white/20 mb-3"></i>
+                <p class="text-white/60 text-sm">Ningún cliente coincide con la búsqueda.</p>
+            </div>
         @endif
     </div>
 @endsection
