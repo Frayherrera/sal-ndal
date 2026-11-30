@@ -96,6 +96,22 @@ class VentaFeatureTest extends TestCase
     }
 
     #[Test]
+    public function el_formulario_tiene_buscador_de_clientes_y_conserva_el_elegido(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => 'José Pérez', 'local' => 'Granero', 'ciudad' => 'Tuluá', 'telefono' => '3109876543']);
+
+        // Tras un error de validación vuelve con el cliente elegido
+        $this->actingAs($this->user)
+            ->withSession(['_old_input' => ['cliente_id' => $cliente->id]])
+            ->get('/ventas/crear')
+            ->assertOk()
+            ->assertSee('id="cliente_buscar"', false)
+            ->assertSee('name="cliente_id" value="'.$cliente->id.'"', false)
+            ->assertSee('data-buscar="jose perez granero tulua 3109876543"', false)
+            ->assertSee('value="José Pérez — Granero (Tuluá)"', false);
+    }
+
+    #[Test]
     public function registra_una_venta_a_credito_desde_el_formulario(): void
     {
         $cliente = Cliente::factory()->create();
