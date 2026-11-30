@@ -54,7 +54,7 @@
                                 <i class="fas fa-times"></i>
                             </button>
                             <ul id="cliente-lista" role="listbox"
-                                class="hidden absolute z-30 left-0 right-0 mt-2 max-h-72 overflow-y-auto rounded-xl border border-white/15 bg-gray-900/95 shadow-2xl shadow-black/40 p-1">
+                                class="hidden absolute z-30 left-0 right-0 mt-2 max-h-72 overflow-y-auto rounded-xl menu-glass p-1">
                                 @foreach ($clientes as $cliente)
                                     <li role="option" data-id="{{ $cliente->id }}" data-etiqueta="{{ $etiquetaCliente($cliente) }}"
                                         data-buscar="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(collect([$cliente->nombre, $cliente->local, $cliente->ciudad, $cliente->telefono])->filter()->implode(' '))) }}"
