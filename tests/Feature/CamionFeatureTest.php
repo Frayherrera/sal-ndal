@@ -80,6 +80,32 @@ class CamionFeatureTest extends TestCase
     }
 
     #[Test]
+    public function cargar_sin_descontar_de_bodega_desde_el_formulario(): void
+    {
+        $ruta = Ruta::factory()->create(['nombre' => 'Pailitas']);
+        $comino = $this->producto('Comino molido', 5);
+
+        $this->actingAs($this->user)->get('/camion/cargar')->assertOk()
+            ->assertSee('Descontar de bodega')
+            ->assertSee('name="descontar_bodega" value="0"', false);
+
+        // La casilla desmarcada solo envía el campo oculto (0); se surte más de lo que hay en bodega
+        $this->actingAs($this->user)->post('/camion', [
+            'ruta_id' => $ruta->id,
+            'fecha_salida' => now()->toDateString(),
+            'descontar_bodega' => '0',
+            'lineas' => [$comino->id => ['surtido_p' => 30]],
+        ])->assertSessionHas('success');
+
+        $viaje = ViajeCamion::firstOrFail();
+        $this->assertFalse($viaje->descuenta_bodega);
+        $this->assertSame(100, $comino->fresh()->inventario->disponible); // bodega intacta
+        $this->assertSame(0, $viaje->movimientos()->count());
+        $this->actingAs($this->user)->get("/camion/{$viaje->id}")->assertOk()
+            ->assertSee('Cargado sin descontar de bodega');
+    }
+
+    #[Test]
     public function flujo_semanal_completo_desde_las_pantallas(): void
     {
         $ruta = Ruta::factory()->create(['nombre' => 'Curumaní']);

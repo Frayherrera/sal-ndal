@@ -207,7 +207,8 @@ Un solo camión hace **un viaje por semana** a una **ruta fija** (las rutas rota
 - `rutaSugerida()`: la ruta activa que sigue en `orden` después del último viaje no anulado; después de la última vuelve a la primera.
 - `promedioVendido()`: promedio de los últimos 3 viajes cerrados de la ruta; el formulario de cargue lo usa para sugerir el surtido.
 - Validaciones: no se baja más de lo que hay en el camión, el camión no sale vacío, el surtido respeta el stock de bodega (lo valida `MovimientoInventarioService`) y al cerrar lo anotado no puede superar lo que salió.
-- `anular()`: solo viajes en ruta; revierte el surtido y lo bajado con `anulacion_reversion`.
+- **Cargar sin descontar de bodega:** la casilla «Descontar de bodega» del cargue (campo `descontar_bodega`, marcada por defecto) se guarda en `viajes_camion.descuenta_bodega` (migración `2026_12_03_000001`). Desmarcada, el surtido y lo bajado de ese viaje no generan `cargue_camion`/`descargue_camion` ni validan stock de bodega; el viaje se registra igual (inicial, cargado, cierre y vendido) y el detalle muestra un aviso.
+- `anular()`: solo viajes en ruta; revierte el surtido y lo bajado con `anulacion_reversion` (un viaje sin descontar no tiene movimientos que revertir).
 - `resultado()`: vendido a precio de catálogo frente a las ventas confirmadas entre la salida y el regreso a clientes de las ciudades de la ruta (todas las ventas si la ruta no tiene ciudades), menos los gastos de la categoría «Ruta» en esas fechas.
 - Los tipos `cargue_camion` y `descargue_camion` están en `MovimientoInventario::TIPOS_AUTOMATICOS`: no aparecen ni se aceptan en el formulario manual de Movimientos.
 

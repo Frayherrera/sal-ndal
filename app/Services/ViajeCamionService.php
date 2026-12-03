@@ -25,6 +25,8 @@ use RuntimeException;
  *  - Bajar (camión → bodega) suma a bodega con un movimiento `descargue_camion`.
  *  - Lo vendido, dañado y regalado ya salió de bodega al surtir, así que el
  *    cierre del viaje no mueve el inventario de bodega: solo calcula lo vendido.
+ *  - Con descuenta_bodega = false el viaje se carga sin mover la bodega
+ *    (ni el surtido ni lo bajado generan movimientos).
  *
  * Todas las cantidades se manejan en UNIDADES (los formularios convierten paquetes).
  */
@@ -110,7 +112,7 @@ class ViajeCamionService
     /**
      * Carga el camión e inicia el viaje de la semana.
      *
-     * @param  array{ruta_id: int, fecha_salida?: string, observaciones?: ?string, lineas?: array<int, array{surtido?: int, bajado?: int}>, user_id?: ?int}  $data
+     * @param  array{ruta_id: int, fecha_salida?: string, observaciones?: ?string, descuenta_bodega?: bool, lineas?: array<int, array{surtido?: int, bajado?: int}>, user_id?: ?int}  $data
      *                                                                                                                                                       lineas: producto_id => unidades a surtir desde bodega y a bajar a bodega
      */
     public function cargar(array $data): ViajeCamion
@@ -161,12 +163,15 @@ class ViajeCamionService
         }
 
         $fechaSalida = isset($data['fecha_salida']) ? Carbon::parse($data['fecha_salida']) : now();
+        // Sin descontar bodega: el surtido y lo bajado no mueven el inventario
+        $descuentaBodega = (bool) ($data['descuenta_bodega'] ?? true);
 
-        return DB::transaction(function () use ($ruta, $data, $detalles, $fechaSalida) {
+        return DB::transaction(function () use ($ruta, $data, $detalles, $fechaSalida, $descuentaBodega) {
             $viaje = ViajeCamion::create([
                 'ruta_id' => $ruta->id,
                 'fecha_salida' => $fechaSalida->toDateString(),
                 'estado' => ViajeCamion::EN_RUTA,
+                'descuenta_bodega' => $descuentaBodega,
                 'observaciones' => $data['observaciones'] ?? null,
                 'user_id' => $data['user_id'] ?? auth()->id(),
             ]);
@@ -185,7 +190,7 @@ class ViajeCamionService
                 ]);
 
                 foreach (['cargue_camion' => $d['surtido'], 'descargue_camion' => $d['bajado']] as $tipo => $cantidad) {
-                    if ($cantidad > 0) {
+                    if ($descuentaBodega && $cantidad > 0) {
                         $this->movimientos->registrar([
                             'tipo' => $tipo,
                             'origen' => $d['producto'],

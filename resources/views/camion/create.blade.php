@@ -132,11 +132,23 @@
             <div class="glass rounded-2xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center gap-4">
                 <div class="flex-1 text-white">
                     El camión sale con <b id="total-sale">0</b>
-                    <span class="text-white/50">· se surten <span id="total-surtido">0</span> de bodega</span>
+                    <span class="text-white/50">· se surten <span id="total-surtido">0</span> <span id="texto-bodega">de bodega</span></span>
+                    {{-- Oculto 0 + casilla 1: desmarcada, el viaje no mueve el inventario de bodega --}}
+                    <input type="hidden" name="descontar_bodega" value="0">
+                    <label class="flex items-center gap-2 mt-2 text-sm text-white/70 cursor-pointer select-none w-fit">
+                        <input type="checkbox" id="descontar_bodega" name="descontar_bodega" value="1"
+                               class="w-4 h-4 accent-blue-500" @checked(old('descontar_bodega', '1') === '1')>
+                        Descontar de bodega
+                    </label>
+                    <p id="aviso-sin-descontar" class="hidden text-xs text-yellow-300 mt-1">
+                        <i class="fas fa-triangle-exclamation"></i> El surtido y lo que bajes no moverán el inventario de bodega.
+                    </p>
                 </div>
                 <button type="submit"
                         class="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg shadow-blue-500/30"
-                        onclick="return confirm('¿Cargar el camión? El surtido se descuenta del stock de bodega.')">
+                        onclick="return confirm(document.getElementById('descontar_bodega').checked
+                            ? '¿Cargar el camión? El surtido se descuenta del stock de bodega.'
+                            : '¿Cargar el camión SIN descontar de bodega? El inventario de bodega no cambiará.')">
                     <i class="fas fa-truck-fast"></i> Cargar y salir a ruta
                 </button>
             </div>
@@ -204,6 +216,15 @@
     document.querySelectorAll('.cant').forEach((el) => el.addEventListener('input', calcular));
     document.getElementById('filtro').addEventListener('input', filtrar);
     document.getElementById('solo-movimiento').addEventListener('change', filtrar);
+
+    // Cargar sin descontar de bodega
+    const descontar = document.getElementById('descontar_bodega');
+    const marcarDescuento = () => {
+        document.getElementById('aviso-sin-descontar').classList.toggle('hidden', descontar.checked);
+        document.getElementById('texto-bodega').textContent = descontar.checked ? 'de bodega' : '(sin descontar de bodega)';
+    };
+    descontar.addEventListener('change', marcarDescuento);
+    marcarDescuento();
     calcular();
 })();
 </script>

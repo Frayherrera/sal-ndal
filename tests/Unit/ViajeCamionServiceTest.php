@@ -96,6 +96,39 @@ class ViajeCamionServiceTest extends TestCase
     }
 
     #[Test]
+    public function cargue_sin_descontar_bodega_no_mueve_el_inventario(): void
+    {
+        $ruta = Ruta::factory()->create();
+        $comino = $this->producto('Comino', 0); // bodega vacía
+
+        $viaje = $this->service->cargar([
+            'ruta_id' => $ruta->id,
+            'descuenta_bodega' => false,
+            'lineas' => [$comino->id => ['surtido' => 600]],
+        ]);
+
+        $this->assertFalse($viaje->descuenta_bodega);
+        $this->assertSame(0, $this->bodega($comino));
+        $this->assertSame(0, $viaje->movimientos()->count());
+        $this->assertSame([$comino->id => 600], $this->service->stockCamion());
+
+        // El cierre y el siguiente cargue (bajando lo que sobró) tampoco tocan bodega
+        $this->service->cerrar($viaje, ['lineas' => [$comino->id => ['regresado' => 100]]]);
+        $siguiente = $this->service->cargar([
+            'ruta_id' => $ruta->id,
+            'descuenta_bodega' => false,
+            'lineas' => [$comino->id => ['surtido' => 200, 'bajado' => 40]],
+        ]);
+        $this->assertSame(0, $this->bodega($comino));
+        $this->assertSame(260, $siguiente->detalles->first()->cargado); // 100 + 200 − 40
+
+        // Anular un viaje así no genera reversiones
+        $this->service->anular($siguiente, 'Prueba');
+        $this->assertSame(0, $this->bodega($comino));
+        $this->assertSame(0, MovimientoInventario::count());
+    }
+
+    #[Test]
     public function cerrar_calcula_lo_vendido_sin_tocar_bodega(): void
     {
         $ruta = Ruta::factory()->create();

@@ -31,6 +31,7 @@ class ViajeCamion extends Model
         'fecha_salida',
         'fecha_regreso',
         'estado',
+        'descuenta_bodega',
         'observaciones',
         'user_id',
         'cerrado_at',
@@ -43,6 +44,7 @@ class ViajeCamion extends Model
     {
         return [
             'fecha_salida' => 'date',
+            'descuenta_bodega' => 'boolean',
             'fecha_regreso' => 'date',
             'cerrado_at' => 'datetime',
             'anulado_at' => 'datetime',

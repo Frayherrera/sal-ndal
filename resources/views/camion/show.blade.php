@@ -37,7 +37,7 @@
                     <i class="fas fa-flag-checkered"></i> Registrar regreso
                 </a>
                 <form method="POST" action="{{ route('camion.anular', $viaje) }}"
-                      onsubmit="const m = prompt('Motivo de la anulación (el surtido vuelve a bodega):'); if (!m) return false; this.motivo.value = m; return true;">
+                      onsubmit="const m = prompt('{{ $viaje->descuenta_bodega ? 'Motivo de la anulación (el surtido vuelve a bodega):' : 'Motivo de la anulación:' }}'); if (!m) return false; this.motivo.value = m; return true;">
                     @csrf
                     <input type="hidden" name="motivo">
                     <button type="submit" class="flex items-center gap-2 bg-red-500/20 text-red-300 px-4 py-2.5 rounded-xl font-medium hover:bg-red-500/30">
@@ -47,6 +47,14 @@
             </div>
         @endif
     </div>
+
+    @unless ($viaje->descuenta_bodega)
+        <div class="glass-card rounded-2xl p-4 mb-6 border border-yellow-500/30 text-sm">
+            <i class="fas fa-triangle-exclamation text-yellow-300"></i>
+            <span class="text-yellow-300 font-medium">Cargado sin descontar de bodega:</span>
+            <span class="text-white/60">el surtido y lo bajado de este viaje no movieron el inventario.</span>
+        </div>
+    @endunless
 
     @if ($viaje->estado === ViajeCamion::ANULADO)
         <div class="glass-card rounded-2xl p-5 mb-6 border border-red-500/20 text-sm">

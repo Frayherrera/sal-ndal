@@ -69,6 +69,7 @@ class ViajeCamionController extends Controller
             'ruta_id' => ['required', 'exists:rutas,id'],
             'fecha_salida' => ['required', 'date', 'before_or_equal:today'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
+            'descontar_bodega' => ['nullable', 'boolean'],
             'lineas' => ['nullable', 'array'],
             'lineas.*.surtido_p' => ['nullable', 'integer', 'min:0'],
             'lineas.*.surtido_u' => ['nullable', 'integer', 'min:0'],
@@ -91,6 +92,8 @@ class ViajeCamionController extends Controller
                 'ruta_id' => (int) $data['ruta_id'],
                 'fecha_salida' => $data['fecha_salida'],
                 'observaciones' => $data['observaciones'] ?? null,
+                // Campo oculto 0 + casilla 1: si no viene, se descuenta como siempre
+                'descuenta_bodega' => (bool) ($data['descontar_bodega'] ?? true),
                 'lineas' => $lineas,
             ]);
         } catch (RuntimeException $e) {
