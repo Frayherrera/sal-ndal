@@ -33,6 +33,17 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Usuario con rol vendedor (solo ve el módulo del vendedor). */
+    public function vendedor(): static
+    {
+        return $this->state(fn (array $attributes) => ['rol' => 'vendedor']);
+    }
+
+    public function inactivo(): static
+    {
+        return $this->state(fn (array $attributes) => ['activo' => false]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

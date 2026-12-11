@@ -151,6 +151,9 @@
                                 @if ($venta->cliente?->local)
                                     <div class="text-xs text-white/40">{{ $venta->cliente->local }}</div>
                                 @endif
+                                @if ($venta->user?->esVendedor())
+                                    <div class="text-xs text-purple-300"><i class="fas fa-user-tie"></i> {{ $venta->user->name }}</div>
+                                @endif
                             </td>
                             <td class="p-4 text-right text-white font-medium">${{ number_format($venta->total, 0, ',', '.') }}</td>
                             <td class="p-4 text-right text-green-300 hidden sm:table-cell">${{ number_format($venta->totalPagado(), 0, ',', '.') }}</td>

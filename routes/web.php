@@ -19,6 +19,8 @@ use App\Http\Controllers\ReporteCamionController;
 use App\Http\Controllers\ReporteVentaController;
 use App\Http\Controllers\RutaController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\VendedorController;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\ViajeCamionController;
 use Illuminate\Support\Facades\Route;
@@ -37,8 +39,26 @@ Route::post('/telegram/webhook', TelegramWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('telegram.webhook');
 
-// Rutas protegidas — Módulo Inventario
-Route::middleware('auth')->group(function () {
+// Módulo Vendedor: ventas a crédito, sus ventas, su cartera y crear clientes (el admin también entra)
+Route::middleware(['auth', 'rol:vendedor,admin'])->prefix('vendedor')->name('vendedor.')->group(function () {
+    Route::get('/', [VendedorController::class, 'inicio'])->name('inicio');
+    Route::get('ventas', [VendedorController::class, 'ventas'])->name('ventas.index');
+    Route::get('ventas/crear', [VendedorController::class, 'crearVenta'])->name('ventas.create');
+    Route::post('ventas', [VendedorController::class, 'guardarVenta'])->name('ventas.store');
+    Route::get('ventas/{venta}', [VendedorController::class, 'verVenta'])->whereNumber('venta')->name('ventas.show');
+    Route::get('cartera', [VendedorController::class, 'cartera'])->name('cartera');
+    Route::get('clientes/crear', [VendedorController::class, 'crearCliente'])->name('clientes.create');
+    Route::post('clientes', [VendedorController::class, 'guardarCliente'])->name('clientes.store');
+});
+
+// Rutas protegidas del administrador — Módulo Inventario y demás
+Route::middleware(['auth', 'rol:admin'])->group(function () {
+    // Usuarios (administradores y vendedores)
+    Route::resource('usuarios', UsuarioController::class)
+        ->parameters(['usuarios' => 'usuario'])
+        ->except(['show', 'destroy']);
+    Route::post('usuarios/{usuario}/toggle', [UsuarioController::class, 'toggleActivo'])->name('usuarios.toggle');
+
     // Dashboard
     Route::get('/gestion', [InventarioController::class, 'dashboard'])->name('gestion');
 

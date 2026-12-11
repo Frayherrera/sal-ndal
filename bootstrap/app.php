@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Telegram llama al webhook sin token CSRF; se valida con su cabecera secreta
         $middleware->validateCsrfTokens(except: ['telegram/webhook']);
+
+        // Roles: rol:admin / rol:vendedor,admin
+        $middleware->alias(['rol' => \App\Http\Middleware\VerificarRol::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

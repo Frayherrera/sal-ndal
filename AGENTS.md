@@ -164,6 +164,22 @@ Registro de gastos operativos con categorías editables, más un **gasto automá
 
 **Menú:** ítem "Gastos" (`fa-receipt`) en `layouts/app.blade.php`.
 
+## Usuarios, roles y Módulo Vendedor
+
+**Roles (migración `2026_12_09_000001`):** `users.rol` (`admin` | `vendedor`, default `admin`, así los usuarios existentes siguen siendo administradores) y `users.activo`. `User::esAdmin()`, `esVendedor()`, `rolNombre()`, `rutaInicio()` (`gestion` o `vendedor.inicio`) y relación `ventas()`.
+- Middleware `App\Http\Middleware\VerificarRol` (alias `rol` en `bootstrap/app.php`): `rol:admin` protege todas las pantallas del administrador; `rol:vendedor,admin` el módulo del vendedor. Usuario inactivo → cierra sesión y vuelve al login; rol no permitido → un GET va a su inicio y lo demás responde 403.
+- `LoginController` rechaza inactivos y lleva a cada rol a su inicio. El bot de Telegram no cambia (registra a nombre de `TELEGRAM_USER_EMAIL`).
+
+**Usuarios (`/usuarios`, solo admin, `UsuarioController`):** crear/editar (nombre, correo en minúsculas, rol, contraseña con confirmación —al editar solo cambia si se escribe—, activo) y activar/desactivar (`POST usuarios/{usuario}/toggle`). No se borran (las ventas los referencian). Nadie se quita a sí mismo el rol de admin ni se desactiva, y siempre queda al menos un admin activo.
+
+**Módulo Vendedor (`/vendedor`, `VendedorController`, vistas `resources/views/vendedor/**`):** el vendedor solo ve este módulo (menú reducido en `layouts/app`).
+- `inicio`: vendido en el mes, su cartera, vencidas y últimas ventas.
+- `ventas/crear` + `ventas`: venta **siempre a crédito** a su nombre (`VentaService::crear()` con `forma_pago = credito` y `user_id` propio; ignora `forma_pago` del formulario), abono inicial opcional con método, vencimiento por defecto +30 días. Acepta `?cliente_id=`.
+- `ventas` (listado con búsqueda y filtro de estado), `ventas/{venta}` (detalle con abonos; la venta de otro da 404) y `cartera`: solo las ventas con `user_id` propio. Usan los scopes `Venta::conSaldo()` y `Venta::conEstadoPago()` (también los usa el listado de ventas del admin).
+- `clientes/crear` + `clientes`: crea el cliente y vuelve a la venta con él elegido.
+- No anula ni registra abonos posteriores (eso lo hace el admin en Ventas/Cartera). En el listado de ventas del admin, las ventas de un vendedor muestran su nombre.
+- El buscador de clientes de los formularios de venta es el parcial `ventas/_buscador-cliente` (`$clientes`, opcionales `$clienteId` y `$urlNuevoCliente`).
+
 ## Bot de Telegram
 
 Bot para **consultar** y **registrar** desde Telegram. Recibe los mensajes por **webhook** (`POST /telegram/webhook`, sin sesión ni CSRF) y solo atiende los **chats autorizados**.
@@ -269,6 +285,8 @@ Diseño común para los reportes descargables (hoy ventas y gastos), con `barryv
   - `tests/Unit/ViajeCamionServiceTest.php` — camión: paquetes ↔ unidades, cargue descuenta bodega, cierre calcula vendido, rotación de rutas, bajar a bodega, validaciones, anulación, promedio y resultado del viaje
   - `tests/Feature/CamionFeatureTest.php` — camión vía pantallas: rutas, flujo semanal completo, errores, anulación y tipos ocultos en Movimientos
   - `tests/Feature/ConsultasListadosTest.php` — las pantallas principales no hacen consultas N+1 (el número de consultas no crece con los datos; la base de producción es RDS)
+  - `tests/Feature/VendedorFeatureTest.php` — módulo vendedor: login por rol, acceso restringido (redirige / 403), venta a crédito a su nombre, solo sus ventas y cartera, crear cliente, inactivos
+  - `tests/Feature/UsuarioFeatureTest.php` — pantalla de usuarios: crear, validar, contraseña opcional al editar, activar/desactivar, protección del último admin
   - `tests/Feature/ViewsSmokeTest.php` — smoke test de render de todas las vistas (incluyendo recetas, producción, clientes, ventas y gastos)
 
 **Importante:** El caché de rutas/config (`bootstrap/cache/routes-v7.php`, `config.php`) se regenera apuntando a MySQL RDS y predata a los cambios. Antes de correr tests/artisan localmente conviene limpiarlo (`php artisan config:clear` + `php artisan route:clear`) — el script `composer test` ya hace `config:clear`.

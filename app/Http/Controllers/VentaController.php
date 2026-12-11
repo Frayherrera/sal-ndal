@@ -204,22 +204,7 @@ class VentaController extends Controller
 
     private function aplicarFiltroEstado(Builder $query, string $estado): Builder
     {
-        if ($estado === 'anulada') {
-            return $query->where('estado', Venta::ESTADO_ANULADA);
-        }
-
-        $query->where('estado', Venta::ESTADO_CONFIRMADA);
-
-        $saldoPendiente = 'ventas.total > (select coalesce(sum(pv.monto), 0) from pago_venta pv where pv.venta_id = ventas.id)';
-
-        return match ($estado) {
-            'pagada' => $query->whereRaw('ventas.total <= (select coalesce(sum(pv.monto), 0) from pago_venta pv where pv.venta_id = ventas.id)'),
-            'pendiente' => $query->whereRaw($saldoPendiente),
-            'vencida' => $query->whereRaw($saldoPendiente)
-                ->whereNotNull('fecha_vencimiento')
-                ->whereDate('fecha_vencimiento', '<', now()->toDateString()),
-            default => $query,
-        };
+        return $query->conEstadoPago($estado);
     }
 
     /**

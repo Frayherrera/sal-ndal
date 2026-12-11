@@ -220,4 +220,19 @@ class ViewsSmokeTest extends TestCase
             ->assertOk()
             ->assertSee('Receta');
     }
+
+    #[Test]
+    public function vistas_del_vendedor_y_usuarios_se_renders(): void
+    {
+        $vendedor = User::factory()->vendedor()->create();
+        $venta = Venta::factory()->create(['user_id' => $vendedor->id]);
+
+        foreach (['/vendedor', '/vendedor/ventas', '/vendedor/ventas/crear', '/vendedor/cartera', '/vendedor/clientes/crear', "/vendedor/ventas/{$venta->id}"] as $url) {
+            $this->actingAs($vendedor)->get($url)->assertOk();
+        }
+
+        $this->actingAs($this->user)->get('/usuarios')->assertOk();
+        $this->actingAs($this->user)->get('/usuarios/create')->assertOk();
+        $this->actingAs($this->user)->get("/usuarios/{$vendedor->id}/edit")->assertOk();
+    }
 }

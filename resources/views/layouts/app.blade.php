@@ -94,7 +94,7 @@
                     <button type="button" id="sidebarToggle" class="w-10 h-10 rounded-xl glass flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">
                         <i class="fas fa-bars text-lg"></i>
                     </button>
-                    <a href="{{ route('gestion') }}" class="flex items-center gap-3">
+                    <a href="{{ route(Auth::user()?->rutaInicio() ?? 'gestion') }}" class="flex items-center gap-3">
                         <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/30">
                             <i class="fas fa-pepper-hot text-white"></i>
                         </div>
@@ -130,7 +130,7 @@
     <aside id="sidebar" class="sidebar fixed top-0 left-0 z-[60] h-full w-72 max-w-[85vw] -translate-x-full transition-transform duration-300 ease-out flex flex-col" aria-hidden="true">
         <!-- Marca -->
         <div class="flex items-center justify-between px-5 h-16 border-b border-white/10 flex-shrink-0">
-            <a href="{{ route('gestion') }}" class="flex items-center gap-3">
+            <a href="{{ route(Auth::user()?->rutaInicio() ?? 'gestion') }}" class="flex items-center gap-3">
                 <div class="w-9 h-9 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30">
                     <i class="fas fa-pepper-hot text-white"></i>
                 </div>
@@ -144,7 +144,13 @@
         <!-- Navegación -->
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
             @php
-                $nav = [
+                $nav = Auth::user()?->esVendedor() ? [
+                    ['route' => 'vendedor.inicio', 'label' => 'Inicio', 'icon' => 'house', 'active' => request()->routeIs('vendedor.inicio')],
+                    ['route' => 'vendedor.ventas.create', 'label' => 'Nueva venta', 'icon' => 'circle-plus', 'active' => request()->routeIs('vendedor.ventas.create')],
+                    ['route' => 'vendedor.ventas.index', 'label' => 'Mis ventas', 'icon' => 'cash-register', 'active' => request()->routeIs('vendedor.ventas.index', 'vendedor.ventas.show')],
+                    ['route' => 'vendedor.cartera', 'label' => 'Cartera', 'icon' => 'wallet', 'active' => request()->routeIs('vendedor.cartera')],
+                    ['route' => 'vendedor.clientes.create', 'label' => 'Nuevo cliente', 'icon' => 'user-plus', 'active' => request()->routeIs('vendedor.clientes.*')],
+                ] : [
                     ['route' => 'gestion', 'label' => 'Dashboard', 'icon' => 'chart-pie', 'active' => request()->routeIs('gestion', 'inventario.dashboard')],
                     ['route' => 'inventario.materia-prima.index', 'label' => 'Materia Prima', 'icon' => 'seedling', 'active' => request()->routeIs('inventario.materia-prima.*')],
                     ['route' => 'inventario.productos-terminados.index', 'label' => 'Productos', 'icon' => 'box-open', 'active' => request()->routeIs('inventario.productos-terminados.*')],
@@ -158,6 +164,7 @@
                     ['route' => 'inventario.movimientos.index', 'label' => 'Movimientos', 'icon' => 'arrows-rotate', 'active' => request()->routeIs('inventario.movimientos.*')],
                     ['route' => 'inventario.conteo-fisico.index', 'label' => 'Conteo Físico', 'icon' => 'clipboard-check', 'active' => request()->routeIs('inventario.conteo-fisico.*')],
                     ['route' => 'inventario.alertas', 'label' => 'Alertas', 'icon' => 'bell', 'active' => request()->routeIs('inventario.alertas')],
+                    ['route' => 'usuarios.index', 'label' => 'Usuarios', 'icon' => 'user-gear', 'active' => request()->routeIs('usuarios.*')],
                 ];
             @endphp
             @foreach ($nav as $item)

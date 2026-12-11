@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,6 +66,33 @@ class Venta extends Model
             'total' => 'decimal:2',
             'anulada_at' => 'datetime',
         ];
+    }
+
+    /** Condición SQL: la venta aún tiene saldo (total mayor que lo abonado). */
+    public const SQL_CON_SALDO = 'ventas.total > (select coalesce(sum(pv.monto), 0) from pago_venta pv where pv.venta_id = ventas.id)';
+
+    /** Ventas confirmadas con saldo pendiente. */
+    public function scopeConSaldo(Builder $query): Builder
+    {
+        return $query->where('estado', self::ESTADO_CONFIRMADA)->whereRaw(self::SQL_CON_SALDO);
+    }
+
+    /** Filtra por estado de pago derivado: pagada | pendiente | vencida | anulada. */
+    public function scopeConEstadoPago(Builder $query, string $estado): Builder
+    {
+        if ($estado === 'anulada') {
+            return $query->where('estado', self::ESTADO_ANULADA);
+        }
+
+        return match ($estado) {
+            'pagada' => $query->where('estado', self::ESTADO_CONFIRMADA)
+                ->whereRaw('ventas.total <= (select coalesce(sum(pv.monto), 0) from pago_venta pv where pv.venta_id = ventas.id)'),
+            'pendiente' => $query->conSaldo(),
+            'vencida' => $query->conSaldo()
+                ->whereNotNull('fecha_vencimiento')
+                ->whereDate('fecha_vencimiento', '<', now()->toDateString()),
+            default => $query->where('estado', self::ESTADO_CONFIRMADA),
+        };
     }
 
     public function cliente(): BelongsTo

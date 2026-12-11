@@ -21,9 +21,20 @@ class LoginController extends Controller
 
         // «Recordarme» guarda una cookie que mantiene la sesión hasta cerrar sesión
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $user = Auth::user();
+
+            if (! $user->activo) {
+                Auth::logout();
+
+                return back()->withErrors([
+                    'email' => 'Tu cuenta está desactivada. Habla con el administrador.',
+                ])->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
-            return redirect()->intended('/gestion');
+            // Cada rol entra a su inicio (si la URL guardada no le corresponde, VerificarRol lo devuelve ahí)
+            return redirect()->intended(route($user->rutaInicio()));
         }
 
         return back()->withErrors([
