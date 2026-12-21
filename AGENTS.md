@@ -179,7 +179,7 @@ Registro de gastos operativos con categorías editables, más un **gasto automá
 - `ventas/{venta}/editar` + `PUT ventas/{venta}` (`vendedor.ventas.edit/update`): edita cliente, fecha, total, forma de pago, vencimiento y observaciones de una venta confirmada propia con `VentaService::actualizar()`. Rechaza ventas anuladas y bajar el total por debajo de lo ya abonado; si pasa a contado o el total sube, registra la diferencia como abono con el método elegido. El detalle muestra el botón «Editar» en ventas confirmadas.
 - `ventas/{venta}/abonos/crear` + `ventas/{venta}/abonos` (`vendedor.ventas.abonos.*`): el vendedor registra abonos a **sus propias ventas** con `PagoVentaService::registrar()` (valida anulada, saldo y método; el pago queda a su nombre). Solo sus ventas (las de otro dan 404). Reutiliza la vista `ventas/abonos/create` con `$rutaVolver` y `$rutaGuardar`. El detalle muestra el botón «Registrar abono» cuando la venta está confirmada y tiene saldo.
 - `clientes/crear` + `clientes`: crea el cliente y vuelve a la venta con él elegido.
-- No anula ventas (eso lo hace el admin en Ventas/Cartera). En el listado de ventas del admin, las ventas de un vendedor muestran su nombre.
+- No anula ventas (eso lo hace el admin en Ventas/Cartera). En el listado de ventas del admin, en Cartera y en el detalle se muestra quién registró la venta: el nombre y el rol (Vendedor o Administrador).
 - El buscador de clientes de los formularios de venta es el parcial `ventas/_buscador-cliente` (`$clientes`, opcionales `$clienteId` y `$urlNuevoCliente`).
 
 ## Bot de Telegram

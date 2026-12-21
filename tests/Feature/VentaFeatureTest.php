@@ -80,6 +80,30 @@ class VentaFeatureTest extends TestCase
     }
 
     #[Test]
+    public function muestra_quien_hizo_la_venta_en_listado_cartera_y_detalle(): void
+    {
+        $admin = User::factory()->create(['name' => 'Ana Admin']);
+        $vendedor = User::factory()->vendedor()->create(['name' => 'Carlos Vendedor']);
+        $cliente = Cliente::factory()->create();
+
+        $deVendedor = $this->venta($cliente, ['user_id' => $vendedor->id]);
+        $deAdmin = $this->venta($cliente, ['user_id' => $admin->id]);
+
+        $this->actingAs($admin)->get('/ventas')->assertOk()
+            ->assertSee('Carlos Vendedor · Vendedor')
+            ->assertSee('Ana Admin · Administrador');
+
+        $this->actingAs($admin)->get('/ventas/cartera')->assertOk()
+            ->assertSee('Carlos Vendedor · Vendedor')
+            ->assertSee('Ana Admin · Administrador');
+
+        $this->actingAs($admin)->get(route('ventas.show', $deVendedor))->assertOk()
+            ->assertSee('Registrada por Carlos Vendedor (Vendedor)');
+        $this->actingAs($admin)->get(route('ventas.show', $deAdmin))->assertOk()
+            ->assertSee('Registrada por Ana Admin (Administrador)');
+    }
+
+    #[Test]
     public function el_formulario_de_creacion_pide_el_valor_total_y_no_productos(): void
     {
         Cliente::factory()->create(['nombre' => 'Cliente Formulario']);

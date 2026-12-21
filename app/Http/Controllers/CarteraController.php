@@ -30,7 +30,7 @@ class CarteraController extends Controller
         ];
 
         $ventas = $base
-            ->with('cliente')
+            ->with(['cliente', 'user'])
             ->withSum('pagos', 'monto')
             ->orderByRaw('fecha_vencimiento is null')
             ->orderBy('fecha_vencimiento')

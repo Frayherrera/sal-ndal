@@ -29,7 +29,7 @@
                 <p class="text-white/50 text-sm">
                     {{ $venta->fecha->format('d/m/Y') }} · {{ $venta->cliente?->nombre }}
                     @if ($venta->user)
-                        · Registrada por {{ $venta->user->name }}
+                        · Registrada por {{ $venta->user->name }} ({{ $venta->user->rolNombre() }})
                     @endif
                 </p>
             </div>

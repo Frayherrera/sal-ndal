@@ -97,6 +97,12 @@
                                 @if ($venta->cliente?->local)
                                     <div class="text-xs text-white/40">{{ $venta->cliente->local }}</div>
                                 @endif
+                                @if ($venta->user)
+                                    <div class="text-xs {{ $venta->user->esVendedor() ? 'text-purple-300' : 'text-white/50' }}">
+                                        <i class="fas {{ $venta->user->esVendedor() ? 'fa-user-tie' : 'fa-user-shield' }}"></i>
+                                        {{ $venta->user->name }} · {{ $venta->user->rolNombre() }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="p-4 hidden sm:table-cell">
                                 @if ($venta->fecha_vencimiento)
