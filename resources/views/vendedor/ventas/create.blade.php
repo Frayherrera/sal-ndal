@@ -72,7 +72,7 @@
                             <label class="cursor-pointer select-none">
                                 <input type="radio" name="forma_pago" value="contado"
                                        class="peer sr-only forma-pago-radio"
-                                       {{ old('forma_pago', 'credito') === 'contado' ? 'checked' : '' }}>
+                                       {{ old('forma_pago', 'contado') === 'contado' ? 'checked' : '' }}>
                                 <span class="block px-6 py-2 rounded-lg text-sm font-medium text-white/60 transition-all peer-checked:text-white peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-600 peer-checked:shadow-lg peer-checked:shadow-blue-500/30">
                                     <i class="fas fa-money-bill-wave mr-1"></i> Contado
                                 </span>
@@ -80,14 +80,14 @@
                             <label class="cursor-pointer select-none">
                                 <input type="radio" name="forma_pago" value="credito"
                                        class="peer sr-only forma-pago-radio"
-                                       {{ old('forma_pago', 'credito') === 'credito' ? 'checked' : '' }}>
+                                       {{ old('forma_pago', 'contado') === 'credito' ? 'checked' : '' }}>
                                 <span class="block px-6 py-2 rounded-lg text-sm font-medium text-white/60 transition-all peer-checked:text-white peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-600 peer-checked:shadow-lg peer-checked:shadow-blue-500/30">
                                     <i class="fas fa-credit-card mr-1"></i> Crédito
                                 </span>
                             </label>
                         </div>
                         <p class="text-xs text-white/40 mt-2" id="forma-pago-ayuda">
-                            Crédito: abono inicial opcional y saldo con vencimiento.
+                            Contado: se cobra el 100% del total.
                         </p>
                     </div>
 
@@ -186,12 +186,14 @@
                 abono.disabled = true;
                 abonoContainer.style.display = 'none';
                 vencimientoContainer.style.display = 'none';
+                vencimiento.disabled = true;
                 ayuda.textContent = 'Contado: se cobra el 100% del total.';
             } else {
                 // Crédito: abono inicial opcional + vencimiento si queda saldo
                 abono.disabled = false;
                 abonoContainer.style.display = '';
                 vencimientoContainer.style.display = '';
+                vencimiento.disabled = false;
                 if (!vencimiento.value) {
                     const en30 = new Date();
                     en30.setDate(en30.getDate() + 30);

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cliente;
 use App\Models\MovimientoInventario;
+use App\Models\PagoVenta;
 use App\Models\Venta;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +95,90 @@ class VentaService
                     'fecha' => $venta->fecha,
                     'nota' => 'Abono inicial',
                     'user_id' => $venta->user_id,
+                ]);
+            }
+
+            return $venta->fresh(['cliente', 'pagos']);
+        });
+    }
+
+    /**
+     * Edita una venta confirmada (cliente, fecha, total, forma de pago,
+     * vencimiento y observaciones). El total no puede quedar por debajo de lo
+     * ya abonado; si la venta pasa a contado o el total sube, la diferencia se
+     * registra como abono con el método indicado para que quede pagada.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function actualizar(Venta $venta, array $data): Venta
+    {
+        if ($venta->estado === Venta::ESTADO_ANULADA) {
+            throw new RuntimeException('No se puede editar una venta anulada.');
+        }
+
+        $cliente = Cliente::find($data['cliente_id'] ?? $venta->cliente_id);
+
+        if (! $cliente) {
+            throw new RuntimeException('Debes seleccionar un cliente.');
+        }
+
+        $total = round((float) ($data['total'] ?? 0), 2);
+
+        if ($total <= 0) {
+            throw new RuntimeException('El valor total de la venta debe ser mayor a cero.');
+        }
+
+        $fecha = isset($data['fecha']) ? Carbon::parse($data['fecha']) : $venta->fecha;
+
+        $formaPago = $data['forma_pago'] ?? ($venta->forma_pago ?: Venta::FORMA_CREDITO);
+
+        $pagado = round((float) $venta->pagos()->sum('monto'), 2);
+
+        if ($total < $pagado - 0.001) {
+            throw new RuntimeException(
+                'El total no puede ser menor a lo ya abonado ($'.number_format($pagado, 2, ',', '.').').'
+            );
+        }
+
+        $saldo = round($total - $pagado, 2);
+
+        if ($formaPago === Venta::FORMA_CONTADO) {
+            $fechaVencimiento = null;
+        } else {
+            if ($saldo > 0 && empty($data['fecha_vencimiento'])) {
+                throw new RuntimeException('Indica la fecha de vencimiento del saldo pendiente.');
+            }
+            $fechaVencimiento = $saldo > 0
+                ? Carbon::parse($data['fecha_vencimiento'])->toDateString()
+                : null;
+        }
+
+        $metodo = $data['metodo_pago'] ?? 'efectivo';
+
+        if (! array_key_exists($metodo, PagoVenta::METODOS)) {
+            throw new RuntimeException('Método de pago no válido.');
+        }
+
+        return DB::transaction(function () use ($venta, $cliente, $fecha, $total, $formaPago, $fechaVencimiento, $saldo, $metodo, $data) {
+            $venta->update([
+                'cliente_id' => $cliente->id,
+                'fecha' => $fecha,
+                'subtotal' => $total,
+                'total' => $total,
+                'forma_pago' => $formaPago,
+                'fecha_vencimiento' => $fechaVencimiento,
+                'observaciones' => array_key_exists('observaciones', $data) ? $data['observaciones'] : $venta->observaciones,
+            ]);
+
+            // Contado con saldo: se cobra la diferencia para que quede pagada
+            if ($formaPago === Venta::FORMA_CONTADO && $saldo > 0) {
+                $this->pagoService->registrar($venta, [
+                    'monto' => $saldo,
+                    'metodo' => $metodo,
+                    'referencia' => $data['referencia_pago'] ?? null,
+                    'fecha' => $fecha,
+                    'nota' => 'Abono al editar la venta',
+                    'user_id' => auth()->id(),
                 ]);
             }
 

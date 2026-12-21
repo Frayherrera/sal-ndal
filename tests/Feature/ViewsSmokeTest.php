@@ -227,7 +227,7 @@ class ViewsSmokeTest extends TestCase
         $vendedor = User::factory()->vendedor()->create();
         $venta = Venta::factory()->create(['user_id' => $vendedor->id, 'total' => 10000]);
 
-        foreach (['/vendedor', '/vendedor/ventas', '/vendedor/ventas/crear', '/vendedor/cartera', '/vendedor/clientes/crear', "/vendedor/ventas/{$venta->id}", "/vendedor/ventas/{$venta->id}/abonos/crear"] as $url) {
+        foreach (['/vendedor', '/vendedor/ventas', '/vendedor/ventas/crear', '/vendedor/cartera', '/vendedor/clientes/crear', "/vendedor/ventas/{$venta->id}", "/vendedor/ventas/{$venta->id}/editar", "/vendedor/ventas/{$venta->id}/abonos/crear"] as $url) {
             $this->actingAs($vendedor)->get($url)->assertOk();
         }
 

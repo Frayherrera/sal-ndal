@@ -101,7 +101,7 @@ class VendedorController extends Controller
             'forma_pago.in' => 'La forma de pago debe ser contado o crédito.',
         ]);
 
-        $formaPago = $data['forma_pago'] ?? Venta::FORMA_CREDITO;
+        $formaPago = $data['forma_pago'] ?? Venta::FORMA_CONTADO;
 
         try {
             // La venta queda siempre a nombre del vendedor
@@ -129,6 +129,61 @@ class VendedorController extends Controller
         $venta->load(['cliente', 'pagos' => fn ($q) => $q->orderBy('fecha')->orderBy('id')]);
 
         return view('vendedor.ventas.show', compact('venta'));
+    }
+
+    public function editarVenta(Request $request, Venta $venta): View|RedirectResponse
+    {
+        $this->propia($venta, $request);
+
+        if ($venta->estado === Venta::ESTADO_ANULADA) {
+            return redirect()->route('vendedor.ventas.show', $venta)
+                ->with('error', 'No se puede editar una venta anulada.');
+        }
+
+        $venta->load('cliente')->loadSum('pagos', 'monto');
+
+        return view('vendedor.ventas.edit', [
+            'venta' => $venta,
+            'clientes' => Cliente::orderBy('nombre')->get(),
+            'metodos' => PagoVenta::METODOS,
+            'pagado' => $venta->totalPagado(),
+        ]);
+    }
+
+    public function actualizarVenta(Request $request, Venta $venta): RedirectResponse
+    {
+        $this->propia($venta, $request);
+
+        $data = $request->validate([
+            'cliente_id' => ['required', 'exists:clientes,id'],
+            'fecha' => ['required', 'date', 'before_or_equal:today'],
+            'fecha_vencimiento' => ['nullable', 'date', 'after_or_equal:fecha'],
+            'observaciones' => ['nullable', 'string', 'max:1000'],
+            'forma_pago' => ['required', 'in:'.Venta::FORMA_CONTADO.','.Venta::FORMA_CREDITO],
+            'metodo_pago' => ['nullable', 'in:'.implode(',', array_keys(PagoVenta::METODOS))],
+            'referencia_pago' => ['nullable', 'string', 'max:100'],
+            'total' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+        ], [
+            'cliente_id.required' => 'Elige el cliente de la venta.',
+            'cliente_id.exists' => 'El cliente seleccionado no existe.',
+            'fecha.required' => 'La fecha de la venta es obligatoria.',
+            'fecha.before_or_equal' => 'La fecha de la venta no puede ser futura.',
+            'fecha_vencimiento.after_or_equal' => 'El vencimiento no puede ser anterior a la fecha de la venta.',
+            'total.required' => 'Indica el valor total de la venta.',
+            'total.numeric' => 'El valor total debe ser un número.',
+            'total.gt' => 'El valor total de la venta debe ser mayor a cero.',
+            'forma_pago.required' => 'Selecciona la forma de pago.',
+            'forma_pago.in' => 'La forma de pago debe ser contado o crédito.',
+        ]);
+
+        try {
+            $venta = $this->ventas->actualizar($venta, $data);
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('vendedor.ventas.show', $venta)
+            ->with('success', 'Venta actualizada correctamente.');
     }
 
     public function crearAbono(Request $request, Venta $venta): View

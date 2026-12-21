@@ -46,6 +46,8 @@ Route::middleware(['auth', 'rol:vendedor,admin'])->prefix('vendedor')->name('ven
     Route::get('ventas/crear', [VendedorController::class, 'crearVenta'])->name('ventas.create');
     Route::post('ventas', [VendedorController::class, 'guardarVenta'])->name('ventas.store');
     Route::get('ventas/{venta}', [VendedorController::class, 'verVenta'])->whereNumber('venta')->name('ventas.show');
+    Route::get('ventas/{venta}/editar', [VendedorController::class, 'editarVenta'])->whereNumber('venta')->name('ventas.edit');
+    Route::put('ventas/{venta}', [VendedorController::class, 'actualizarVenta'])->whereNumber('venta')->name('ventas.update');
     Route::get('ventas/{venta}/abonos/crear', [VendedorController::class, 'crearAbono'])->whereNumber('venta')->name('ventas.abonos.create');
     Route::post('ventas/{venta}/abonos', [VendedorController::class, 'guardarAbono'])->whereNumber('venta')->name('ventas.abonos.store');
     Route::get('cartera', [VendedorController::class, 'cartera'])->name('cartera');

@@ -17,7 +17,7 @@
     @endphp
 
     <div class="max-w-3xl mx-auto animate-fade-in">
-        <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div class="flex items-center gap-3">
                 <a href="{{ route('vendedor.ventas.index') }}" class="text-white/60 hover:text-white transition-colors"><i class="fas fa-arrow-left"></i></a>
                 <div>
@@ -30,12 +30,21 @@
                 </div>
             </div>
 
-            @if ($venta->estado === \App\Models\Venta::ESTADO_CONFIRMADA && $saldo > 0)
-                <a href="{{ route('vendedor.ventas.abonos.create', $venta) }}"
-                   class="flex items-center gap-2 bg-green-500/20 text-green-300 px-4 py-2.5 rounded-xl font-medium hover:bg-green-500/30 transition-colors flex-shrink-0">
-                    <i class="fas fa-hand-holding-dollar"></i> Registrar abono
-                </a>
-            @endif
+            <div class="flex items-center gap-2 flex-shrink-0">
+                @if ($venta->estado === \App\Models\Venta::ESTADO_CONFIRMADA)
+                    <a href="{{ route('vendedor.ventas.edit', $venta) }}"
+                       class="flex items-center gap-2 glass-card text-white/70 px-4 py-2.5 rounded-xl font-medium hover:text-white transition-colors">
+                        <i class="fas fa-pen"></i> Editar
+                    </a>
+                @endif
+
+                @if ($venta->estado === \App\Models\Venta::ESTADO_CONFIRMADA && $saldo > 0)
+                    <a href="{{ route('vendedor.ventas.abonos.create', $venta) }}"
+                       class="flex items-center gap-2 bg-green-500/20 text-green-300 px-4 py-2.5 rounded-xl font-medium hover:bg-green-500/30 transition-colors">
+                        <i class="fas fa-hand-holding-dollar"></i> Registrar abono
+                    </a>
+                @endif
+            </div>
         </div>
 
         <div class="glass rounded-2xl p-6 mb-6">
