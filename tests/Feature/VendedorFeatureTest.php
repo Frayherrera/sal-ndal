@@ -42,7 +42,7 @@ class VendedorFeatureTest extends TestCase
             ->assertRedirect(route('vendedor.inicio'));
 
         $this->get('/vendedor')->assertOk()
-            ->assertSee('Nueva venta a crédito')
+            ->assertSee('Nueva venta')
             ->assertSee('Mis ventas')
             ->assertDontSee('Materia Prima');
     }
@@ -88,7 +88,6 @@ class VendedorFeatureTest extends TestCase
             'abono_inicial' => 50000,
             'metodo_pago' => 'nequi',
             'observaciones' => '10 paquetes de comino',
-            'forma_pago' => 'contado', // se ignora: el vendedor solo registra a crédito
         ]);
 
         $venta = Venta::firstOrFail();
@@ -155,6 +154,129 @@ class VendedorFeatureTest extends TestCase
         $this->actingAs($this->vendedor)->get('/vendedor')->assertOk()->assertSee('$100.000');
 
         $this->actingAs($this->vendedor)->get(route('vendedor.ventas.show', $deOtro))->assertNotFound();
+    }
+
+    #[Test]
+    public function registra_una_venta_de_contado_que_queda_pagada(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => 'Tienda Contado']);
+
+        $respuesta = $this->actingAs($this->vendedor)->post('/vendedor/ventas', [
+            'cliente_id' => $cliente->id,
+            'fecha' => now()->toDateString(),
+            'total' => 60000,
+            'forma_pago' => 'contado',
+            'metodo_pago' => 'transferencia',
+            'referencia_pago' => 'TRX-123',
+        ]);
+
+        $venta = Venta::firstOrFail();
+        $respuesta->assertRedirect(route('vendedor.ventas.show', $venta));
+        $this->assertSame($this->vendedor->id, $venta->user_id);
+        $this->assertSame(Venta::FORMA_CONTADO, $venta->forma_pago);
+        $this->assertSame(0.0, $venta->saldo());
+        $this->assertTrue($venta->estaPagada());
+        $this->assertNull($venta->fecha_vencimiento);
+
+        $pago = PagoVenta::firstOrFail();
+        $this->assertSame(60000.0, (float) $pago->monto);
+        $this->assertSame('transferencia', $pago->metodo);
+        $this->assertSame('TRX-123', $pago->referencia);
+        $this->assertSame($this->vendedor->id, $pago->user_id);
+
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.show', $venta))->assertOk()
+            ->assertSee('Tienda Contado')
+            ->assertSee('Contado')
+            ->assertSee('Pagada')
+            ->assertDontSee(route('vendedor.ventas.abonos.create', $venta), false);
+
+        // La venta de contado no aparece en la cartera
+        $this->actingAs($this->vendedor)->get('/vendedor/cartera')->assertOk()
+            ->assertDontSee($venta->numero);
+    }
+
+    #[Test]
+    public function registra_abonos_a_su_venta(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => 'Tienda Abonos']);
+        $venta = $this->ventaDe($this->vendedor, $cliente, 100000);
+
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.show', $venta))->assertOk()
+            ->assertSee(route('vendedor.ventas.abonos.create', $venta), false);
+
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.abonos.crear', $venta))->assertOk()
+            ->assertSee('Registrar Abono')
+            ->assertSee(route('vendedor.ventas.abonos.store', $venta), false);
+
+        $respuesta = $this->actingAs($this->vendedor)->post(route('vendedor.ventas.abonos.store', $venta), [
+            'monto' => 40000,
+            'metodo' => 'efectivo',
+            'nota' => 'Pago parcial',
+        ]);
+
+        $respuesta->assertRedirect(route('vendedor.ventas.show', $venta));
+        $this->assertSame(60000.0, $venta->fresh()->saldo());
+
+        $pago = PagoVenta::firstOrFail();
+        $this->assertSame(40000.0, (float) $pago->monto);
+        $this->assertSame('efectivo', $pago->metodo);
+        $this->assertSame($this->vendedor->id, $pago->user_id);
+        $this->assertSame('Pago parcial', $pago->nota);
+
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.show', $venta))->assertOk()
+            ->assertSee('$60.000');
+
+        // Completa el pago: la venta queda pagada y ya no ofrece abonar
+        $this->actingAs($this->vendedor)->post(route('vendedor.ventas.abonos.store', $venta), [
+            'monto' => 60000,
+            'metodo' => 'transferencia',
+        ])->assertRedirect(route('vendedor.ventas.show', $venta));
+
+        $this->assertSame(0.0, $venta->fresh()->saldo());
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.show', $venta))->assertOk()
+            ->assertSee('Pagada')
+            ->assertDontSee(route('vendedor.ventas.abonos.create', $venta), false);
+    }
+
+    #[Test]
+    public function rechaza_abonos_invalidos(): void
+    {
+        $cliente = Cliente::factory()->create();
+        $venta = $this->ventaDe($this->vendedor, $cliente, 100000);
+
+        // Supera el saldo
+        $this->actingAs($this->vendedor)->from(route('vendedor.ventas.abonos.crear', $venta))
+            ->post(route('vendedor.ventas.abonos.store', $venta), ['monto' => 150000, 'metodo' => 'efectivo'])
+            ->assertRedirect(route('vendedor.ventas.abonos.crear', $venta))
+            ->assertSessionHas('error');
+        $this->assertSame(0, PagoVenta::count());
+
+        // Sin monto ni método
+        $this->actingAs($this->vendedor)->from(route('vendedor.ventas.abonos.crear', $venta))
+            ->post(route('vendedor.ventas.abonos.store', $venta), [])
+            ->assertSessionHasErrors(['monto', 'metodo']);
+
+        // Venta anulada
+        $venta->update(['estado' => Venta::ESTADO_ANULADA]);
+        $this->actingAs($this->vendedor)->from(route('vendedor.ventas.abonos.crear', $venta))
+            ->post(route('vendedor.ventas.abonos.store', $venta), ['monto' => 1000, 'metodo' => 'efectivo'])
+            ->assertSessionHas('error');
+        $this->assertSame(0, PagoVenta::count());
+    }
+
+    #[Test]
+    public function no_puede_abonar_ventas_de_otro_vendedor(): void
+    {
+        $otro = User::factory()->vendedor()->create();
+        $venta = $this->ventaDe($otro, Cliente::factory()->create(), 50000);
+
+        $this->actingAs($this->vendedor)->get(route('vendedor.ventas.abonos.crear', $venta))->assertNotFound();
+
+        $this->actingAs($this->vendedor)
+            ->post(route('vendedor.ventas.abonos.store', $venta), ['monto' => 10000, 'metodo' => 'efectivo'])
+            ->assertNotFound();
+
+        $this->assertSame(0, PagoVenta::count());
     }
 
     #[Test]

@@ -174,10 +174,11 @@ Registro de gastos operativos con categorías editables, más un **gasto automá
 
 **Módulo Vendedor (`/vendedor`, `VendedorController`, vistas `resources/views/vendedor/**`):** el vendedor solo ve este módulo (menú reducido en `layouts/app`).
 - `inicio`: vendido en el mes, su cartera, vencidas y últimas ventas.
-- `ventas/crear` + `ventas`: venta **siempre a crédito** a su nombre (`VentaService::crear()` con `forma_pago = credito` y `user_id` propio; ignora `forma_pago` del formulario), abono inicial opcional con método, vencimiento por defecto +30 días. Acepta `?cliente_id=`.
+- `ventas/crear` + `ventas`: venta a su nombre con switch **Contado / Crédito** (por defecto crédito; `VentaService::crear()` con `forma_pago` del formulario y `user_id` propio). Contado: el abono cubre el total, sin vencimiento, queda pagada. Crédito: abono inicial opcional con método y referencia, vencimiento por defecto +30 días. Acepta `?cliente_id=`.
 - `ventas` (listado con búsqueda y filtro de estado), `ventas/{venta}` (detalle con abonos; la venta de otro da 404) y `cartera`: solo las ventas con `user_id` propio. Usan los scopes `Venta::conSaldo()` y `Venta::conEstadoPago()` (también los usa el listado de ventas del admin).
+- `ventas/{venta}/abonos/crear` + `ventas/{venta}/abonos` (`vendedor.ventas.abonos.*`): el vendedor registra abonos a **sus propias ventas** con `PagoVentaService::registrar()` (valida anulada, saldo y método; el pago queda a su nombre). Solo sus ventas (las de otro dan 404). Reutiliza la vista `ventas/abonos/create` con `$rutaVolver` y `$rutaGuardar`. El detalle muestra el botón «Registrar abono» cuando la venta está confirmada y tiene saldo.
 - `clientes/crear` + `clientes`: crea el cliente y vuelve a la venta con él elegido.
-- No anula ni registra abonos posteriores (eso lo hace el admin en Ventas/Cartera). En el listado de ventas del admin, las ventas de un vendedor muestran su nombre.
+- No anula ventas (eso lo hace el admin en Ventas/Cartera). En el listado de ventas del admin, las ventas de un vendedor muestran su nombre.
 - El buscador de clientes de los formularios de venta es el parcial `ventas/_buscador-cliente` (`$clientes`, opcionales `$clienteId` y `$urlNuevoCliente`).
 
 ## Bot de Telegram
@@ -285,7 +286,7 @@ Diseño común para los reportes descargables (hoy ventas y gastos), con `barryv
   - `tests/Unit/ViajeCamionServiceTest.php` — camión: paquetes ↔ unidades, cargue descuenta bodega, cierre calcula vendido, rotación de rutas, bajar a bodega, validaciones, anulación, promedio y resultado del viaje
   - `tests/Feature/CamionFeatureTest.php` — camión vía pantallas: rutas, flujo semanal completo, errores, anulación y tipos ocultos en Movimientos
   - `tests/Feature/ConsultasListadosTest.php` — las pantallas principales no hacen consultas N+1 (el número de consultas no crece con los datos; la base de producción es RDS)
-  - `tests/Feature/VendedorFeatureTest.php` — módulo vendedor: login por rol, acceso restringido (redirige / 403), venta a crédito a su nombre, solo sus ventas y cartera, crear cliente, inactivos
+  - `tests/Feature/VendedorFeatureTest.php` — módulo vendedor: login por rol, acceso restringido (redirige / 403), venta de contado y a crédito a su nombre, abonos a sus ventas (y rechazo a las de otro), solo sus ventas y cartera, crear cliente, inactivos
   - `tests/Feature/UsuarioFeatureTest.php` — pantalla de usuarios: crear, validar, contraseña opcional al editar, activar/desactivar, protección del último admin
   - `tests/Feature/ViewsSmokeTest.php` — smoke test de render de todas las vistas (incluyendo recetas, producción, clientes, ventas y gastos)
 

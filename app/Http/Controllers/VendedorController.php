@@ -6,6 +6,7 @@ use App\Models\Cliente;
 use App\Models\PagoVenta;
 use App\Models\Venta;
 use App\Services\ClienteService;
+use App\Services\PagoVentaService;
 use App\Services\VentaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -14,14 +15,15 @@ use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * Módulo del vendedor: registra ventas a crédito, ve sus ventas y su cartera
- * y crea clientes. Solo ve las ventas que él registró (ventas.user_id).
+ * Módulo del vendedor: registra ventas (contado o crédito), abona a sus ventas,
+ * ve su cartera y crea clientes. Solo ve las ventas que él registró (ventas.user_id).
  */
 class VendedorController extends Controller
 {
     public function __construct(
         protected VentaService $ventas,
         protected ClienteService $clientes,
+        protected PagoVentaService $pagos,
     ) {}
 
     public function inicio(Request $request): View
@@ -82,6 +84,7 @@ class VendedorController extends Controller
             'fecha' => ['required', 'date', 'before_or_equal:today'],
             'fecha_vencimiento' => ['nullable', 'date', 'after_or_equal:fecha'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
+            'forma_pago' => ['nullable', 'in:'.Venta::FORMA_CONTADO.','.Venta::FORMA_CREDITO],
             'abono_inicial' => ['nullable', 'numeric', 'min:0'],
             'metodo_pago' => ['nullable', 'in:'.implode(',', array_keys(PagoVenta::METODOS))],
             'referencia_pago' => ['nullable', 'string', 'max:100'],
@@ -95,31 +98,77 @@ class VendedorController extends Controller
             'total.required' => 'Indica el valor total de la venta.',
             'total.numeric' => 'El valor total debe ser un número.',
             'total.gt' => 'El valor total de la venta debe ser mayor a cero.',
+            'forma_pago.in' => 'La forma de pago debe ser contado o crédito.',
         ]);
 
+        $formaPago = $data['forma_pago'] ?? Venta::FORMA_CREDITO;
+
         try {
-            // El vendedor solo registra ventas a crédito, a su nombre
+            // La venta queda siempre a nombre del vendedor
             $venta = $this->ventas->crear([
                 ...$data,
-                'forma_pago' => Venta::FORMA_CREDITO,
+                'forma_pago' => $formaPago,
                 'user_id' => $request->user()->id,
             ]);
         } catch (RuntimeException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        $mensaje = $formaPago === Venta::FORMA_CONTADO
+            ? "Venta {$venta->numero} de contado registrada."
+            : "Venta {$venta->numero} a crédito registrada.";
+
         return redirect()->route('vendedor.ventas.show', $venta)
-            ->with('success', "Venta {$venta->numero} a crédito registrada.");
+            ->with('success', $mensaje);
     }
 
     public function verVenta(Request $request, Venta $venta): View
     {
-        // Solo sus propias ventas
-        abort_unless($venta->user_id === $request->user()->id, 404);
+        $this->propia($venta, $request);
 
         $venta->load(['cliente', 'pagos' => fn ($q) => $q->orderBy('fecha')->orderBy('id')]);
 
         return view('vendedor.ventas.show', compact('venta'));
+    }
+
+    public function crearAbono(Request $request, Venta $venta): View
+    {
+        $this->propia($venta, $request);
+
+        $venta->load('cliente')->loadSum('pagos', 'monto');
+
+        return view('ventas.abonos.create', [
+            'venta' => $venta,
+            'metodos' => PagoVenta::METODOS,
+            'rutaVolver' => route('vendedor.ventas.show', $venta),
+            'rutaGuardar' => route('vendedor.ventas.abonos.store', $venta),
+        ]);
+    }
+
+    public function guardarAbono(Request $request, Venta $venta): RedirectResponse
+    {
+        $this->propia($venta, $request);
+
+        $data = $request->validate([
+            'monto' => ['required', 'numeric', 'min:0.01'],
+            'metodo' => ['required', 'in:'.implode(',', array_keys(PagoVenta::METODOS))],
+            'referencia' => ['nullable', 'string', 'max:100'],
+            'nota' => ['nullable', 'string', 'max:500'],
+            'fecha' => ['nullable', 'date'],
+        ], [
+            'monto.required' => 'El monto del abono es obligatorio.',
+            'monto.min' => 'El monto del abono debe ser mayor a cero.',
+            'metodo.required' => 'Selecciona el método de pago.',
+        ]);
+
+        try {
+            $this->pagos->registrar($venta, $data);
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('vendedor.ventas.show', $venta)
+            ->with('success', 'Abono registrado correctamente.');
     }
 
     public function cartera(Request $request): View
@@ -167,5 +216,11 @@ class VendedorController extends Controller
     private function misVentas(Request $request): Builder
     {
         return Venta::query()->where('user_id', $request->user()->id);
+    }
+
+    /** Solo las ventas propias: cualquier otra responde 404. */
+    private function propia(Venta $venta, Request $request): void
+    {
+        abort_unless((int) $venta->user_id === (int) $request->user()->id, 404);
     }
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Nueva venta a crédito')
+@section('title', 'Nueva venta')
 
 @section('content')
     <div class="max-w-3xl mx-auto animate-fade-in">
@@ -9,8 +9,8 @@
                 <i class="fas fa-arrow-left"></i>
             </a>
             <div>
-                <h1 class="text-2xl font-bold text-white">Nueva venta a crédito</h1>
-                <p class="text-white/50 text-sm">Queda a tu nombre; el saldo pasa a tu cartera.</p>
+                <h1 class="text-2xl font-bold text-white">Nueva venta</h1>
+                <p class="text-white/50 text-sm">Queda a tu nombre. Puedes registrarla de contado o a crédito.</p>
             </div>
         </div>
 
@@ -46,8 +46,8 @@
                                value="{{ old('fecha', now()->toDateString()) }}" class="input-glass">
                     </div>
 
-                    <div>
-                        <label for="fecha_vencimiento" class="block text-sm font-medium text-white/80 mb-2">Vence el *</label>
+                    <div id="vencimiento-container">
+                        <label for="fecha_vencimiento" class="block text-sm font-medium text-white/80 mb-2">Vencimiento del saldo</label>
                         <input type="date" id="fecha_vencimiento" name="fecha_vencimiento"
                                value="{{ old('fecha_vencimiento', now()->addDays(30)->toDateString()) }}" class="input-glass">
                         <p class="text-xs text-white/40 mt-1">Por defecto, 30 días.</p>
@@ -61,24 +61,55 @@
                         <label for="total" class="block text-sm font-medium text-white/80 mb-2">Valor total de la venta *</label>
                         <div class="relative">
                             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-white/50 text-xl font-semibold">$</span>
-                            <input type="number" id="total" name="total" required min="1" step="1" inputmode="numeric"
+                            <input type="number" id="total" name="total" required min="0.01" step="0.01" inputmode="decimal"
                                    value="{{ old('total') }}" placeholder="0" class="input-glass text-2xl font-bold pl-10 py-3">
                         </div>
                     </div>
 
-                    <div>
+                    <div class="sm:col-span-2">
+                        <span class="block text-sm font-medium text-white/80 mb-2">Forma de pago</span>
+                        <div class="inline-flex p-1 rounded-xl bg-white/5 border border-white/10" id="forma-pago-switch">
+                            <label class="cursor-pointer select-none">
+                                <input type="radio" name="forma_pago" value="contado"
+                                       class="peer sr-only forma-pago-radio"
+                                       {{ old('forma_pago', 'credito') === 'contado' ? 'checked' : '' }}>
+                                <span class="block px-6 py-2 rounded-lg text-sm font-medium text-white/60 transition-all peer-checked:text-white peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-600 peer-checked:shadow-lg peer-checked:shadow-blue-500/30">
+                                    <i class="fas fa-money-bill-wave mr-1"></i> Contado
+                                </span>
+                            </label>
+                            <label class="cursor-pointer select-none">
+                                <input type="radio" name="forma_pago" value="credito"
+                                       class="peer sr-only forma-pago-radio"
+                                       {{ old('forma_pago', 'credito') === 'credito' ? 'checked' : '' }}>
+                                <span class="block px-6 py-2 rounded-lg text-sm font-medium text-white/60 transition-all peer-checked:text-white peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-purple-600 peer-checked:shadow-lg peer-checked:shadow-blue-500/30">
+                                    <i class="fas fa-credit-card mr-1"></i> Crédito
+                                </span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-white/40 mt-2" id="forma-pago-ayuda">
+                            Crédito: abono inicial opcional y saldo con vencimiento.
+                        </p>
+                    </div>
+
+                    <div id="abono-container">
                         <label for="abono_inicial" class="block text-sm font-medium text-white/80 mb-2">Abono inicial (opcional)</label>
-                        <input type="number" id="abono_inicial" name="abono_inicial" min="0" step="1" inputmode="numeric"
+                        <input type="number" id="abono_inicial" name="abono_inicial" min="0" step="0.01" inputmode="decimal"
                                value="{{ old('abono_inicial') }}" placeholder="0" class="input-glass">
                     </div>
 
                     <div id="metodo-container" class="hidden">
-                        <label for="metodo_pago" class="block text-sm font-medium text-white/80 mb-2">¿Cómo pagó el abono?</label>
+                        <label for="metodo_pago" class="block text-sm font-medium text-white/80 mb-2">¿Cómo pagó?</label>
                         <select id="metodo_pago" name="metodo_pago" class="input-glass bg-gray-900/60">
                             @foreach ($metodos as $clave => $etiqueta)
                                 <option value="{{ $clave }}" @selected(old('metodo_pago', 'efectivo') === $clave)>{{ $etiqueta }}</option>
                             @endforeach
                         </select>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="referencia_pago" class="block text-sm font-medium text-white/80 mb-2">Referencia del pago</label>
+                        <input type="text" id="referencia_pago" name="referencia_pago" maxlength="100"
+                               value="{{ old('referencia_pago') }}" class="input-glass" placeholder="Opcional">
                     </div>
 
                     <div class="sm:col-span-2">
@@ -107,7 +138,7 @@
 
             <button type="submit"
                     class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-4 rounded-2xl text-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg shadow-blue-500/30">
-                <i class="fas fa-check"></i> Registrar venta a crédito
+                <i class="fas fa-check"></i> Registrar venta
             </button>
         </form>
     </div>
@@ -119,21 +150,65 @@
     const total = document.getElementById('total');
     const abono = document.getElementById('abono_inicial');
     const metodo = document.getElementById('metodo-container');
+    const abonoContainer = document.getElementById('abono-container');
+    const vencimiento = document.getElementById('fecha_vencimiento');
+    const vencimientoContainer = document.getElementById('vencimiento-container');
+    const ayuda = document.getElementById('forma-pago-ayuda');
     const aviso = document.getElementById('aviso-abono');
+    const radios = document.querySelectorAll('input[name="forma_pago"]');
     const fmt = (v) => '$' + Math.round(v).toLocaleString('es-CO');
 
+    const esContado = () => {
+        const r = document.querySelector('input[name="forma_pago"]:checked');
+        return r && r.value === 'contado';
+    };
+
     const recalcular = () => {
+        const contado = esContado();
         const t = Math.max(parseFloat(total.value) || 0, 0);
-        const a = Math.max(parseFloat(abono.value) || 0, 0);
+        const a = contado ? t : Math.max(parseFloat(abono.value) || 0, 0);
         document.getElementById('resumen-total').textContent = fmt(t);
         document.getElementById('resumen-abono').textContent = fmt(a);
         document.getElementById('resumen-saldo').textContent = fmt(Math.max(t - a, 0));
-        metodo.classList.toggle('hidden', a <= 0);
-        aviso.classList.toggle('hidden', a <= t || t === 0);
+        // En contado se cobra todo: siempre se elige el método; en crédito solo si hay abono
+        metodo.classList.toggle('hidden', !contado && a <= 0);
+        aviso.classList.toggle('hidden', contado || a <= t || t === 0);
     };
+
+    radios.forEach((radio) => {
+        radio.addEventListener('change', () => {
+            if (!radio.checked) return;
+            const contado = radio.value === 'contado';
+
+            if (contado) {
+                // Contado: se cobra el total, sin abono manual ni vencimiento
+                abono.value = '';
+                abono.disabled = true;
+                abonoContainer.style.display = 'none';
+                vencimientoContainer.style.display = 'none';
+                ayuda.textContent = 'Contado: se cobra el 100% del total.';
+            } else {
+                // Crédito: abono inicial opcional + vencimiento si queda saldo
+                abono.disabled = false;
+                abonoContainer.style.display = '';
+                vencimientoContainer.style.display = '';
+                if (!vencimiento.value) {
+                    const en30 = new Date();
+                    en30.setDate(en30.getDate() + 30);
+                    vencimiento.value = en30.toISOString().slice(0, 10);
+                }
+                ayuda.textContent = 'Crédito: abono inicial opcional y saldo con vencimiento.';
+            }
+
+            recalcular();
+        });
+    });
 
     total.addEventListener('input', recalcular);
     abono.addEventListener('input', recalcular);
+
+    const inicial = document.querySelector('input[name="forma_pago"]:checked');
+    if (inicial) inicial.dispatchEvent(new Event('change'));
     recalcular();
 })();
 </script>

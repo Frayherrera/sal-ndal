@@ -6,7 +6,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 animate-fade-in">
         <div>
             <h1 class="text-3xl font-bold text-white mb-2">Usuarios</h1>
-            <p class="text-white/60">Administradores y vendedores. Los vendedores solo ven su módulo de ventas a crédito.</p>
+            <p class="text-white/60">Administradores y vendedores. Los vendedores solo ven su módulo de ventas, abonos y cartera.</p>
         </div>
         <a href="{{ route('usuarios.create') }}"
            class="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2.5 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg shadow-blue-500/30 w-fit">

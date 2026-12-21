@@ -5,11 +5,14 @@
 @section('content')
     @php
         $saldo = $venta->saldo();
+        // Por defecto las rutas del admin; el módulo del vendedor pasa las suyas.
+        $rutaVolver = $rutaVolver ?? route('ventas.show', $venta);
+        $rutaGuardar = $rutaGuardar ?? route('ventas.abonos.store', $venta);
     @endphp
 
     <div class="max-w-2xl mx-auto animate-fade-in">
         <div class="flex items-center gap-3 mb-6">
-            <a href="{{ route('ventas.show', $venta) }}" class="text-white/60 hover:text-white transition-colors">
+            <a href="{{ $rutaVolver }}" class="text-white/60 hover:text-white transition-colors">
                 <i class="fas fa-arrow-left"></i>
             </a>
             <div>
@@ -38,10 +41,10 @@
                 <div class="text-center py-8">
                     <i class="fas fa-circle-check text-4xl text-green-400 mb-4"></i>
                     <p class="text-white/70">Esta venta ya está pagada en su totalidad.</p>
-                    <a href="{{ route('ventas.show', $venta) }}" class="inline-block mt-4 text-blue-300 hover:text-blue-200 text-sm">Volver a la venta →</a>
+                    <a href="{{ $rutaVolver }}" class="inline-block mt-4 text-blue-300 hover:text-blue-200 text-sm">Volver a la venta →</a>
                 </div>
             @else
-                <form method="POST" action="{{ route('ventas.abonos.store', $venta) }}">
+                <form method="POST" action="{{ $rutaGuardar }}">
                     @csrf
 
                     <div class="grid sm:grid-cols-2 gap-5">
@@ -90,7 +93,7 @@
                             <i class="fas fa-hand-holding-dollar"></i>
                             Registrar Abono
                         </button>
-                        <a href="{{ route('ventas.show', $venta) }}" class="text-white/60 hover:text-white px-4 py-3 transition-colors text-sm">Cancelar</a>
+                        <a href="{{ $rutaVolver }}" class="text-white/60 hover:text-white px-4 py-3 transition-colors text-sm">Cancelar</a>
                     </div>
                 </form>
             @endif

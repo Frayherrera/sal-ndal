@@ -7,13 +7,13 @@
 
     <div class="mb-6 animate-fade-in">
         <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Hola, {{ \Illuminate\Support\Str::of(auth()->user()->name)->explode(' ')->first() }}</h1>
-        <p class="text-white/60">Registra tus ventas a crédito y revisa lo que te deben.</p>
+        <p class="text-white/60">Registra tus ventas y revisa lo que te deben.</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 animate-fade-in">
         <a href="{{ route('vendedor.ventas.create') }}"
            class="flex items-center justify-center gap-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-5 rounded-2xl text-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg shadow-blue-500/30">
-            <i class="fas fa-circle-plus text-xl"></i> Nueva venta a crédito
+            <i class="fas fa-circle-plus text-xl"></i> Nueva venta
         </a>
         <a href="{{ route('vendedor.cartera') }}"
            class="flex items-center justify-center gap-3 glass text-white px-6 py-5 rounded-2xl text-lg font-semibold hover:bg-white/10 transition-colors">

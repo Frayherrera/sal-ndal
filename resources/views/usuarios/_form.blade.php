@@ -23,7 +23,7 @@
                 <option value="{{ $valor }}" @selected(old('rol', $usuario->rol) === $valor)>{{ $etiqueta }}</option>
             @endforeach
         </select>
-        <p class="text-xs text-white/40 mt-1">El vendedor solo ve su módulo: ventas a crédito, sus ventas, su cartera y crear clientes.</p>
+        <p class="text-xs text-white/40 mt-1">El vendedor solo ve su módulo: ventas de contado y crédito, abonos a sus ventas, su cartera y crear clientes.</p>
         @error('rol') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
     </div>
 

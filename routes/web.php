@@ -39,13 +39,15 @@ Route::post('/telegram/webhook', TelegramWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('telegram.webhook');
 
-// Módulo Vendedor: ventas a crédito, sus ventas, su cartera y crear clientes (el admin también entra)
+// Módulo Vendedor: ventas de contado o crédito, abonos a sus ventas, su cartera y crear clientes (el admin también entra)
 Route::middleware(['auth', 'rol:vendedor,admin'])->prefix('vendedor')->name('vendedor.')->group(function () {
     Route::get('/', [VendedorController::class, 'inicio'])->name('inicio');
     Route::get('ventas', [VendedorController::class, 'ventas'])->name('ventas.index');
     Route::get('ventas/crear', [VendedorController::class, 'crearVenta'])->name('ventas.create');
     Route::post('ventas', [VendedorController::class, 'guardarVenta'])->name('ventas.store');
     Route::get('ventas/{venta}', [VendedorController::class, 'verVenta'])->whereNumber('venta')->name('ventas.show');
+    Route::get('ventas/{venta}/abonos/crear', [VendedorController::class, 'crearAbono'])->whereNumber('venta')->name('ventas.abonos.create');
+    Route::post('ventas/{venta}/abonos', [VendedorController::class, 'guardarAbono'])->whereNumber('venta')->name('ventas.abonos.store');
     Route::get('cartera', [VendedorController::class, 'cartera'])->name('cartera');
     Route::get('clientes/crear', [VendedorController::class, 'crearCliente'])->name('clientes.create');
     Route::post('clientes', [VendedorController::class, 'guardarCliente'])->name('clientes.store');
